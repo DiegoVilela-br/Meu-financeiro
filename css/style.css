@@ -1073,3 +1073,182 @@ label {
         background: var(--card)
     }
 }
+
+/* Começo guiado, privacidade e vencimentos */
+.hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px
+}
+
+.eye-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 12px;
+    background: transparent;
+    border-color: #FFFFFF55;
+    color: #FFF6DF;
+    font-size: 13px
+}
+
+.eye-btn svg {
+    width: 17px;
+    height: 17px
+}
+
+.guide {
+    margin-bottom: 16px;
+    padding: 22px;
+    border-left: 5px solid var(--amber)
+}
+
+.guide-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px
+}
+
+.guide-head h3 {
+    margin: 0 0 4px;
+    font-size: 21px
+}
+
+.guide-head p {
+    color: var(--tx2)
+}
+
+.guide-close {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 13px
+}
+
+.steps {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px;
+    border: 1px solid #E9E1D1;
+    border-radius: 15px;
+    background: #FFFDF8
+}
+
+.step-num {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #F0E9D8;
+    color: var(--deep);
+    font-family: Georgia, serif;
+    font-weight: 700
+}
+
+.step.done .step-num {
+    background: var(--green);
+    color: #fff
+}
+
+.step-text {
+    flex: 1;
+    min-width: 0
+}
+
+.step-text b,
+.step-text span {
+    display: block
+}
+
+.step-text span {
+    color: var(--tx2);
+    font-size: 13px
+}
+
+.step button {
+    flex: 0 0 auto
+}
+
+.alert {
+    margin-bottom: 16px;
+    padding: 20px 22px;
+    border-left: 5px solid var(--amber);
+    background: #FFF8E6
+}
+
+.alert.overdue {
+    border-left-color: var(--red);
+    background: #FFF3EE
+}
+
+.alert h3 {
+    margin: 0 0 3px
+}
+
+.alert-list {
+    display: grid;
+    margin-top: 10px
+}
+
+.alert-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 0;
+    border-top: 1px solid #EADFC6
+}
+
+.alert-item b,
+.alert-item span {
+    display: block
+}
+
+.alert-item span {
+    color: var(--tx2);
+    font-size: 13px
+}
+
+.alert-item .when.overdue {
+    color: var(--red);
+    font-weight: 700
+}
+
+.alert-item .amount {
+    font-family: Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap
+}
+
+@media(max-width:800px) {
+    .guide,
+    .alert {
+        padding: 18px 16px
+    }
+
+    .step {
+        align-items: flex-start
+    }
+
+    .step button {
+        min-height: 44px;
+        padding-inline: 13px
+    }
+
+    .eye-btn {
+        min-height: 40px
+    }
+}

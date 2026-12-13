@@ -1,4 +1,4 @@
-const C = 'meu-financeiro-v3';
+const C = 'meu-financeiro-v4';
 const A = ['./', 'index.html', 'css/style.css', 'js/app.js', 'manifest.json', 'assets/icons/icon.svg', 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js'];
 
 self.addEventListener('install', e => {

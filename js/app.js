@@ -4,7 +4,10 @@ const $=s=>document.querySelector(s),KEY='meuFinanceiro',VER=1;
 const CD=['Moradia','Alimentação','Mercado','Transporte','Combustível','Saúde','Educação','Lazer','Internet','Água','Energia','Condomínio','Veículo','Impostos','Empréstimos','Cartão de crédito','Investimentos','Outros'];
 const CR=['Salário','Renda extra','Serviços','Comissões','Investimentos','Outros'];
 const uid=()=>Math.random().toString(36).slice(2,10);
-const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let valoresOcultos=false;try{valoresOcultos=localStorage.getItem('mf_valores_ocultos')==='1'}catch(e){}
+const brl=v=>valoresOcultos?'R$ ••••':(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function toggleValores(){valoresOcultos=!valoresOcultos;try{localStorage.setItem('mf_valores_ocultos',valoresOcultos?'1':'0')}catch(e){}render()}
+function fecharGuia(){try{localStorage.setItem('mf_guia_oculto','1')}catch(e){}render()}
 const br=d=>d?d.split('-').reverse().join('/'):'';
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const ym=d=>d.slice(0,7);
@@ -44,6 +47,26 @@ prev:sum([saldo,sum(R.filter(l=>l.status!=='ok').map(l=>l.valor)),-pend,-faturas
 const porCat=(arr)=>{const o={};arr.forEach(l=>o[l.cat]=sum([o[l.cat]||0,l.valor]));return o};
 const CAT_CORES=['#1E7A4F','#C75B39','#D99A2B','#277A78','#7A6AAE','#B5546C','#5B7C99','#8A7A4B','#4E7A51','#A66A3F'];
 const corCat=c=>CAT_CORES[[...String(c)].reduce((a,x)=>a+x.charCodeAt(0),0)%CAT_CORES.length];
+const diasAte=iso=>{const [y,m,d]=iso.split('-').map(Number),a=new Date(y,m-1,d),b=new Date();b.setHours(0,0,0,0);return Math.round((a-b)/86400000)};
+const quandoVence=iso=>{const n=diasAte(iso);return n<0?`Venceu em ${br(iso)}`:n===0?'Vence hoje':n===1?'Vence amanhã':`Vence em ${br(iso)}`};
+function vencimentos(){const itens=db.lanc.filter(l=>l.tipo==='despesa'&&!l.cartao&&l.status!=='ok'&&l.venc&&diasAte(l.venc)<=7).map(l=>({desc:l.desc,valor:l.valor,venc:l.venc}));
+db.cartoes.forEach(c=>[...new Set(db.lanc.filter(l=>l.cartao===c.id).map(fatMes))].forEach(m=>{const total=faturaTotal(c.id,m),venc=addM(m+'-'+String(c.vence).padStart(2,'0'),+c.vence<=+c.fecha?1:0);if(total>0&&!fatPaga(c.id,m)&&diasAte(venc)<=7)itens.push({desc:'Fatura '+c.nome,valor:total,venc})}));
+return itens.sort((a,b)=>a.venc.localeCompare(b.venc))}
+function guiaHtml(){let oculto=false;try{oculto=localStorage.getItem('mf_guia_oculto')==='1'}catch(e){}
+const demo=db.contas.some(c=>c.demo)||db.cartoes.some(c=>c.demo)||db.lanc.some(l=>l.demo);
+if(oculto||(!demo&&db.lanc.length))return'';
+const contaOk=db.contas.some(c=>c.ini||c.nome!=='Minha conta'),primeira=db.contas[0];
+const passos=demo?[
+{ok:true,t:'Veja como o app funciona',s:'Os valores que você está vendo são só um exemplo.'},
+{ok:false,t:'Comece com os seus dados',s:'Apagamos o exemplo e deixamos tudo pronto para você.',b:'Começar agora',a:'removerDemo()'},
+{ok:false,t:'Registre sua primeira movimentação',s:'Pode ser o salário, o aluguel ou a última compra no mercado.',b:'Nova despesa',a:"editLanc('despesa')"}]:[
+{ok:contaOk,t:'Sua conta e o saldo de hoje',s:'Assim o saldo da tela inicial já começa certo.',b:primeira?'Ajustar':'Nova conta',a:primeira?`editConta('${primeira.id}')`:'editConta()'},
+{ok:db.cartoes.length>0,t:'Seu cartão de crédito',s:'Opcional. Serve para acompanhar limite e fatura sem misturar com a conta.',b:'Cadastrar',a:'editCartao()'},
+{ok:db.lanc.length>0,t:'Registre sua primeira movimentação',s:'Pode ser o salário, o aluguel ou a última compra no mercado.',b:'Nova despesa',a:"editLanc('despesa')"}];
+return `<section class="card guide"><div class="guide-head"><div><h3>Vamos deixar isso com a sua cara</h3><p>Três passos rápidos e o app já fica útil de verdade.</p></div><button class="s guide-close" onclick="fecharGuia()">Agora não</button></div><div class="steps">${passos.map((x,i)=>`<div class="step ${x.ok?'done':''}"><span class="step-num">${x.ok?'✓':i+1}</span><div class="step-text"><b>${x.t}</b><span>${x.s}</span></div>${x.b&&!x.ok?`<button class="p" onclick="${x.a}">${x.b}</button>`:''}</div>`).join('')}</div></section>`}
+function alertasHtml(){const itens=vencimentos();if(!itens.length)return'';
+const vencidas=itens.some(x=>diasAte(x.venc)<0),total=sum(itens.map(x=>x.valor));
+return `<section class="card alert ${vencidas?'overdue':''}"><div class="section-head"><h3>${vencidas?'Tem conta vencida':'Vencendo nos próximos dias'}</h3><a href="#lancamentos">Ver movimentações</a></div><p class="card-sub">${itens.length===1?'É 1 pagamento':`São ${itens.length} pagamentos`} somando <b>${brl(total)}</b>, contando o que já venceu e o que vence em até 7 dias.</p><div class="alert-list">${itens.slice(0,4).map(x=>`<div class="alert-item"><div><b>${esc(x.desc)}</b><span class="when ${diasAte(x.venc)<0?'overdue':''}">${quandoVence(x.venc)}</span></div><span class="amount">${brl(x.valor)}</span></div>`).join('')}</div>${itens.length>4?`<p class="mut" style="margin-top:10px">E mais ${itens.length-4} na lista de movimentações.</p>`:''}</section>`}
 /* ===== UI helpers ===== */
 const kpi=(t,v,c='')=>`<div class="card kpi"><small>${t}</small><b class="${c}">${brl(v)}</b></div>`;
 const opts=(a,sel)=>a.map(x=>{const[v,t]=Array.isArray(x)?x:[x,x];return `<option value="${esc(v)}" ${v==sel?'selected':''}>${esc(t)}</option>`}).join('');
@@ -93,12 +116,12 @@ mk('c2','line',ms.map(mlabel),[{label:'Resultado do mês',data:rs.map(x=>x.rec-x
 const pc=porCat(r.D);mk('c3','doughnut',Object.keys(pc),[{data:Object.values(pc),backgroundColor:Object.keys(pc).map(corCat),borderColor:'#FFFCF5',borderWidth:3}]);
 mk('c4','bar',db.cartoes.map(c=>c.nome),[{label:'Gasto no mês',data:db.cartoes.map(c=>sum(r.D.filter(l=>l.cartao===c.id).map(l=>l.valor))),backgroundColor:db.cartoes.map(c=>c.cor)}])},0);
 const rec=[...db.lanc].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,6);
-return `<div class="bar"><h2>Seu mês em resumo</h2>${mesBar()}</div>
-<section class="hero"><span class="hero-label">Saldo disponível hoje</span><span class="hero-value">${brl(r.saldo)}</span><p>Considerando o que ainda falta pagar e as faturas em aberto, a previsão para fechar o mês é <b>${brl(r.prev)}</b>.</p><div class="quick-actions"><button class="expense" onclick="editLanc('despesa')">+ Nova despesa</button><button class="income" onclick="editLanc('receita')">+ Nova receita</button></div></section>
+return `<div class="bar"><h2>Seu mês em resumo</h2>${mesBar()}</div>${guiaHtml()}
+<section class="hero"><div class="hero-top"><span class="hero-label">Saldo disponível hoje</span><button class="eye-btn" aria-pressed="${valoresOcultos}" onclick="toggleValores()"><i data-lucide="${valoresOcultos?'eye':'eye-off'}"></i>${valoresOcultos?'Mostrar valores':'Ocultar valores'}</button></div><span class="hero-value">${brl(r.saldo)}</span><p>Considerando o que ainda falta pagar e as faturas em aberto, a previsão para fechar o mês é <b>${brl(r.prev)}</b>.</p><div class="quick-actions"><button class="expense" onclick="editLanc('despesa')">+ Nova despesa</button><button class="income" onclick="editLanc('receita')">+ Nova receita</button></div></section>${alertasHtml()}
 <div class="grid">${kpi('Entrou no mês',r.rec,'g')+kpi('Saiu no mês',r.desp,'r')+kpi('Já pago',r.pagas)+kpi('Ainda falta pagar',r.pend,'y')+kpi('Investimentos',r.invest)+kpi('Faturas em aberto',r.faturas)}</div>
 <div class="grid2"><div class="card"><h3>Para onde o dinheiro foi</h3><p class="card-sub">Suas despesas do mês, por categoria.</p><canvas id="c3"></canvas></div><div class="card"><h3>Entrou e saiu</h3><p class="card-sub">Comparando os últimos seis meses.</p><canvas id="c1"></canvas></div><div class="card"><h3>Como o mês costuma fechar</h3><p class="card-sub">Receitas menos despesas, mês a mês.</p><canvas id="c2"></canvas></div><div class="card"><h3>Gastos no cartão</h3><p class="card-sub">Quanto você usou de cada cartão neste mês.</p><canvas id="c4"></canvas></div></div>
 <div class="card"><div class="section-head"><h3>Últimas movimentações</h3><a href="#lancamentos">Ver todas</a></div>${tabela(rec,false)}</div>`};
-function mk(id,type,labels,datasets){const el=document.getElementById(id);if(!el||!window.Chart)return;Chart.defaults.color='#5F6F66';Chart.defaults.borderColor='#E3DCCB';Chart.defaults.font.family='"Avenir Next",system-ui,sans-serif';charts.push(new Chart(el,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:type==='doughnut'?{}:{x:{ticks:{autoSkip:true,maxTicksLimit:6,maxRotation:0,font:{size:10}}},y:{ticks:{maxTicksLimit:5,font:{size:10},callback:v=>'R$ '+Number(v).toLocaleString('pt-BR')}}},plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}},display:type!=='line'&&datasets.length>0&&(datasets.length>1||type==='doughnut')}}}}))}
+function mk(id,type,labels,datasets){const el=document.getElementById(id);if(!el||!window.Chart)return;Chart.defaults.color='#5F6F66';Chart.defaults.borderColor='#E3DCCB';Chart.defaults.font.family='"Avenir Next",system-ui,sans-serif';charts.push(new Chart(el,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:type==='doughnut'?{}:{x:{ticks:{autoSkip:true,maxTicksLimit:6,maxRotation:0,font:{size:10}}},y:{ticks:{maxTicksLimit:5,font:{size:10},callback:v=>valoresOcultos?'•••':'R$ '+Number(v).toLocaleString('pt-BR')}}},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label||c.label}: ${brl(c.parsed.y??c.parsed)}`}},legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}},display:type!=='line'&&datasets.length>0&&(datasets.length>1||type==='doughnut')}}}}))}
 function tabela(L,acoes=true){if(!L.length)return'<p class="mut">Nada por aqui ainda. Quando você registrar uma receita ou despesa, ela aparece nesta lista.</p>';
 return `<div class="tw"><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Status</th>${acoes?'<th></th>':''}</tr>${L.map(l=>{const st=atrasada(l)?'<span class="tag r">Atrasada</span>':paga(l)?`<span class="tag g">${l.tipo==='receita'?'Recebida':'Paga'}</span>`:'<span class="tag y">Pendente</span>';
 const p=l.parc?` <span class="tag">${l.parc}/${l.totParc} · faltam ${l.totParc-l.parc}</span>`:'',k=l.cartao?` <span class="tag" style="color:${cartao(l.cartao)?.cor}">${esc(cartao(l.cartao)?.nome)}</span>`:'';
