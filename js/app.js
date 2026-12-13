@@ -77,17 +77,18 @@ f.onsubmit=e=>{e.preventDefault();const v={};new FormData(f).forEach((x,k)=>v[k]
 $('#dlg').showModal()}
 const ask=t=>confirm(t);
 /* ===== actions ===== */
-function editLanc(tipo,id){const l=id&&db.lanc.find(x=>x.id===id),d=tipo==='despesa',cs=db.contas.map(c=>[c.id,c.nome]);
-const F=[{k:'desc',l:'O que foi?',v:l?.desc},{k:'valor',l:'Valor (R$)',t:'number',v:l?.valor},{k:'cat',l:'Categoria',t:'select',o:d?CD:CR,v:l?.cat},
-{k:'data',l:d?'Quando foi?':'Quando entrou?',t:'date',v:l?.data||today()}];
-if(d)F.push({k:'venc',l:'Vencimento',t:'date',v:l?.venc||today()});
-F.push({k:'conta',l:d?'Saiu de qual conta?':'Entrou em qual conta?',t:'select',o:cs,v:l?.conta});
-if(d)F.push({k:'cartao',l:'Foi no cartão?',t:'select',o:[['','Não, foi direto da conta'],...db.cartoes.map(c=>[c.id,c.nome])],v:l?.cartao||''});
-F.push({k:'status',l:'Situação',t:'select',o:[['ok',d?'Paga':'Recebida'],['pendente','Pendente']],v:l?.status||'pendente'});
+function editLanc(tipo,id,prefill={}){const l=id&&db.lanc.find(x=>x.id===id),b=l||prefill,d=tipo==='despesa',cs=db.contas.map(c=>[c.id,c.nome]);
+const F=[{k:'desc',l:'O que foi?',v:b.desc},{k:'valor',l:'Valor (R$)',t:'number',v:b.valor},{k:'cat',l:'Categoria',t:'select',o:d?CD:CR,v:b.cat},
+{k:'data',l:d?'Quando foi?':'Quando entrou?',t:'date',v:b.data||today()}];
+if(d)F.push({k:'venc',l:'Vencimento',t:'date',v:b.venc||today()});
+F.push({k:'conta',l:d?'Saiu de qual conta?':'Entrou em qual conta?',t:'select',o:cs,v:b.conta});
+if(d)F.push({k:'cartao',l:'Foi no cartão?',t:'select',o:[['','Não, foi direto da conta'],...db.cartoes.map(c=>[c.id,c.nome])],v:b.cartao||''});
+F.push({k:'status',l:'Situação',t:'select',o:[['ok',d?'Paga':'Recebida'],['pendente','Pendente']],v:b.status||'pendente'});
 if(!l)F.push({k:'parc',l:d?'Em quantas parcelas?':'—',t:d?'number':'hidden',v:1,min:1},{k:'rep',l:'Repete todo mês? Por quantos meses?',t:'number',v:1,min:1});
-F.push({k:'obs',l:'Quer anotar mais alguma coisa? (opcional)',t:'area',v:l?.obs});
+F.push({k:'obs',l:'Quer anotar mais alguma coisa? (opcional)',t:'area',v:b.obs},{k:'codigo',l:'',t:'hidden',v:b.codigo||''});
 form((l?'Editar ':'Nova ')+tipo,F,v=>{const val=parseFloat(v.valor);if(!v.desc.trim())return'Informe a descrição.';if(!(val>0))return'Informe um valor maior que zero.';if(!v.data)return'Informe a data.';if(!db.contas.length)return'Crie uma conta antes.';
-const base={tipo,desc:v.desc.trim(),cat:v.cat,conta:v.conta,status:v.status,obs:v.obs,cartao:d&&v.cartao?v.cartao:undefined,venc:d?v.venc:undefined};
+const base={tipo,desc:v.desc.trim(),cat:v.cat,conta:v.conta,status:v.status,obs:v.obs,codigo:v.codigo||undefined,cartao:d&&v.cartao?v.cartao:undefined,venc:d?v.venc:undefined};
+if(!l&&base.codigo&&db.lanc.some(x=>x.codigo===base.codigo))return'Essa conta já está no app. Não cadastrei de novo para não duplicar.';
 if(l){Object.assign(l,base,{valor:Math.round(val*100)/100,data:v.data});delete l.demo;save();return}
 const np=Math.max(1,parseInt(v.parc)||1),nr=Math.max(1,parseInt(v.rep)||1);if(np>1&&nr>1)return'Use parcelas OU repetição, não os dois.';
 const n=Math.max(np,nr),g=uid(),cents=Math.round(val*100),each=np>1?Math.floor(cents/np):cents;
@@ -106,6 +107,57 @@ function delCartao(id){if(db.lanc.some(l=>l.cartao===id))return alert('Este cart
 function pagarFatura(k,m){if(!db.contas.length)return alert('Crie uma conta.');const v=faturaTotal(k,m);form('Pagar fatura '+mlabel(m)+' — '+brl(v),[{k:'conta',l:'Pagar com a conta',t:'select',o:db.contas.map(c=>[c.id,c.nome])},{k:'data',l:'Data do pagamento',t:'date',v:today()}],f=>{db.pagFat.push({id:uid(),cartao:k,mes:m,valor:v,conta:f.conta,data:f.data});save()})}
 function desfazerFat(k,m){if(ask('Desfazer o pagamento desta fatura?')){db.pagFat=db.pagFat.filter(p=>!(p.cartao===k&&p.mes===m));save()}}
 function removerDemo(){if(!ask('Remover todos os dados de exemplo?'))return;db.lanc=db.lanc.filter(l=>!l.demo);db.contas=db.contas.filter(c=>!c.demo);db.cartoes=db.cartoes.filter(c=>!c.demo);if(!db.contas.length)db.contas.push({id:uid(),nome:'Minha conta',ini:0});save()}
+/* ===== contas recebidas por e-mail =====
+   O app não acessa a caixa de entrada de ninguém: a pessoa cola o texto do
+   e-mail, a linha digitável do boleto ou o Pix copia e cola, confere os
+   dados preenchidos e só então salva. */
+function categoriaEmail(t){t=t.toLowerCase();
+if(/condom[ií]nio/.test(t))return'Condomínio';
+if(/energia|conta de luz|enel|cpfl|cemig|light/.test(t))return'Energia';
+if(/[aá]gua|sabesp|saneamento/.test(t))return'Água';
+if(/internet|fibra|telefone|celular|vivo|claro|tim\b/.test(t))return'Internet';
+if(/fatura|cart[aã]o/.test(t))return'Cartão de crédito';
+if(/aluguel|imobili[aá]ria/.test(t))return'Moradia';
+if(/escola|curso|faculdade|mensalidade/.test(t))return'Educação';
+if(/sa[uú]de|plano de sa[uú]de/.test(t))return'Saúde';
+return'Outros'}
+function dataFatorBoleto(f){const dia=86400000,hoje=new Date();hoje.setHours(0,0,0,0);
+const opcoes=[new Date(Date.UTC(1997,9,7)+f*dia),new Date(Date.UTC(2025,1,22)+(f-1000)*dia)].filter(d=>f>=1000||d<new Date(Date.UTC(2025,1,22)));
+const d=opcoes.sort((a,b)=>Math.abs(a-hoje)-Math.abs(b-hoje))[0];
+return d?d.toISOString().slice(0,10):''}
+function parseContaEmail(texto){const t=String(texto||'').trim();if(!t)return null;
+let valor=0,venc='',desc='',codigo='';
+const pix=t.match(/000201[\s\S]{20,}?6304[0-9A-Fa-f]{4}/);
+if(pix){codigo=pix[0].replace(/\s/g,'');let i=0;const emv=codigo;
+while(i+4<=emv.length){const id=emv.slice(i,i+2),n=parseInt(emv.slice(i+2,i+4),10);if(isNaN(n))break;const v=emv.slice(i+4,i+4+n);
+if(id==='54')valor=parseFloat(v)||0;if(id==='59')desc=v.trim();i+=4+n}}
+const cand=t.match(/\d[\d.\s]{44,}\d/g)||[];
+for(const c of cand){const d=c.replace(/\D/g,'');
+if(d.length===47){codigo=d;valor=parseInt(d.slice(37,47),10)/100;venc=dataFatorBoleto(parseInt(d.slice(33,37),10));break}
+if(d.length===48){codigo=d;const barras=d.slice(0,11)+d.slice(12,23)+d.slice(24,35)+d.slice(36,47);valor=parseInt(barras.slice(4,15),10)/100;break}}
+if(!valor){const m=t.match(/(?:valor|total|pagar)[^\dR$]{0,25}R?\$?\s*([\d.]+,\d{2})/i)||t.match(/R\$\s*([\d.]+,\d{2})/);
+if(m)valor=parseFloat(m[1].replace(/\./g,'').replace(',','.'))||0}
+if(!venc){const m=t.match(/venc\w*[^\d]{0,25}(\d{2})\/(\d{2})\/(\d{4})/i)||t.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+if(m)venc=`${m[3]}-${m[2]}-${m[1]}`}
+if(!desc){const linha=t.split(/\n/).map(x=>x.trim()).filter(x=>x.length>3&&!x.startsWith('000201')&&!/[\d.\s]{30,}/.test(x)&&!/^(ol[aá]|prezado|segue|boleto|fatura|vencimento|valor)/i.test(x))[0];
+desc=(linha||'Conta recebida por e-mail').slice(0,60)}
+return{desc,valor:valor||'',venc:venc||today(),data:today(),cat:categoriaEmail(t+' '+desc),status:'pendente',codigo:codigo||undefined,
+obs:'Importada de um e-mail.'+(codigo?'\nCódigo para pagamento: '+codigo:'')}}
+function importarEmail(){form('Conta recebida por e-mail',[{k:'texto',l:'Cole aqui o texto do e-mail, a linha digitável do boleto ou o Pix copia e cola',t:'area'}],v=>{
+const conta=parseContaEmail(v.texto);if(!conta)return'Cole o texto da conta primeiro.';
+setTimeout(()=>editLanc('despesa',null,conta),50)})}
+function importarContas(f){if(!f)return;const r=new FileReader();
+r.onload=()=>{try{const d=JSON.parse(r.result),itens=Array.isArray(d)?d:d.itens;
+if(!Array.isArray(itens)||!itens.length)throw new Error('nenhuma conta no arquivo');
+if(db.lanc.some(l=>l.demo)&&ask('Ainda há dados de exemplo no app. Remover o exemplo antes de importar suas contas de verdade?')){db.lanc=db.lanc.filter(l=>!l.demo);db.contas=db.contas.filter(c=>!c.demo);db.cartoes=db.cartoes.filter(c=>!c.demo);if(!db.contas.length)db.contas.push({id:uid(),nome:'Minha conta',ini:0})}
+const conta=db.contas.find(c=>!c.demo)||db.contas[0];let novas=0,duplicadas=0;
+itens.forEach(x=>{const valor=Math.round((parseFloat(x.valor)||0)*100)/100,venc=x.venc||x.data||today(),desc=String(x.desc||'Conta recebida por e-mail').slice(0,80);
+if(!(valor>0))return;
+const dup=db.lanc.some(l=>(x.codigo&&l.codigo===x.codigo)||(x.origemId&&l.origemId===x.origemId)||(l.desc===desc&&l.valor===valor&&(l.venc||l.data)===venc));
+if(dup){duplicadas++;return}
+db.lanc.push({id:uid(),tipo:'despesa',desc,valor,cat:CD.includes(x.cat)?x.cat:categoriaEmail(desc),data:x.data||venc,venc,status:'pendente',conta:conta.id,codigo:x.codigo||undefined,origemId:x.origemId||undefined,obs:x.obs||'Importada de um e-mail.'});novas++});
+save();alert(novas?`${novas} conta(s) importada(s) como pendente(s).${duplicadas?` ${duplicadas} já estava(m) no app e foi(foram) ignorada(s).`:''}`:'Nenhuma conta nova: as do arquivo já estavam no app.')}
+catch(e){alert('Não consegui importar: '+e.message)}};r.readAsText(f)}
 /* ===== views ===== */
 const V={};
 const mesBar=()=>`<input type="month" aria-label="Mês" value="${mes}" onchange="mes=this.value||mes;render()">`;
@@ -127,7 +179,7 @@ return `<div class="tw"><table><tr><th>Data</th><th>Descrição</th><th>Categori
 const p=l.parc?` <span class="tag">${l.parc}/${l.totParc} · faltam ${l.totParc-l.parc}</span>`:'',k=l.cartao?` <span class="tag" style="color:${cartao(l.cartao)?.cor}">${esc(cartao(l.cartao)?.nome)}</span>`:'';
 return `<tr><td data-label="Data">${br(l.data)}</td><td data-label="Descrição">${esc(l.desc)}${p}${k}${l.demo?' <span class="tag y">exemplo</span>':''}</td><td data-label="Categoria"><span class="cat"><i style="background:${corCat(l.cat)}"></i>${esc(l.cat)}</span></td><td data-label="Valor" class="${l.tipo==='receita'?'g':'r'}">${l.tipo==='receita'?'+':'−'} ${brl(l.valor)}</td><td data-label="Status">${st}</td>${acoes?`<td class="actions">${l.cartao?'':`<button class="s" onclick="pagar('${l.id}')">${paga(l)?'Desfazer':l.tipo==='receita'?'Receber':'Pagar'}</button> `}<button class="s" onclick="editLanc('${l.tipo}','${l.id}')">Editar</button> <button class="s d" onclick="delLanc('${l.id}')">Excluir</button></td>`:''}</tr>`}).join('')}</table></div>`}
 V.lancamentos=()=>{let L=db.lanc.filter(l=>ym(l.data)===mes&&(!filtro.tipo||l.tipo===filtro.tipo)&&(!filtro.q||l.desc.toLowerCase().includes(filtro.q.toLowerCase())||l.cat.toLowerCase().includes(filtro.q.toLowerCase()))).sort((a,b)=>b.data.localeCompare(a.data));
-return `<div class="bar"><h2>Movimentações</h2>${mesBar()}<button class="income" onclick="editLanc('receita')">+ Receita</button><button class="expense" onclick="editLanc('despesa')">+ Despesa</button></div>
+return `<div class="bar"><h2>Movimentações</h2>${mesBar()}<button class="income" onclick="editLanc('receita')">+ Receita</button><button class="expense" onclick="editLanc('despesa')">+ Despesa</button><button onclick="importarEmail()">Importar do e-mail</button></div>
 <div class="bar"><select onchange="filtro.tipo=this.value;render()">${opts([['','Todos'],['receita','Receitas'],['despesa','Despesas']],filtro.tipo)}</select><input type="search" inputmode="search" aria-label="Pesquisar descrição ou categoria" placeholder="Pesquisar descrição ou categoria" value="${esc(filtro.q)}" onchange="filtro.q=this.value;render()"></div><div class="card">${tabela(L)}</div>`};
 V.cartoes=()=>`<div class="bar"><h2>Cartões</h2><button class="p" onclick="editCartao()">+ Cartão</button></div>`+(db.cartoes.map(c=>{const us=usadoCartao(c.id),ms=[...new Set(db.lanc.filter(l=>l.cartao===c.id).map(fatMes))].sort();
 return `<div class="card" style="border-left:5px solid ${c.cor};margin-bottom:14px"><div class="bar"><h3 style="margin:0;margin-right:auto">${esc(c.nome)} <span class="mut">${esc(c.banco||'')} ${esc(c.bandeira||'')}</span></h3><button class="s" onclick="editCartao('${c.id}')">Editar</button><button class="s d" onclick="delCartao('${c.id}')">Excluir</button></div>
@@ -153,7 +205,7 @@ function csv(){const L=db.lanc.filter(l=>ym(l.data)>=rel.de&&ym(l.data)<=rel.ate
 baixar(`relatorio_${rel.de}_${rel.ate}.csv`,'\uFEFFData;Tipo;Descrição;Categoria;Valor;Status;Cartão\n'+L.map(l=>[br(l.data),l.tipo,'"'+l.desc.replace(/"/g,'""')+'"',l.cat,l.valor.toFixed(2).replace('.',','),paga(l)?'paga/recebida':'pendente',cartao(l.cartao)?.nome||''].join(';')).join('\n'),'text/csv')}
 V.backup=()=>`<h2>Seus dados</h2><div class="card" style="display:grid;gap:12px;max-width:520px"><p class="mut">Tudo fica salvo neste aparelho, sem conta e sem nuvem. Baixe uma cópia de vez em quando para não perder seu histórico se trocar de celular.</p>
 <button class="p" onclick="baixar('meu-financeiro-backup-'+today()+'.json',JSON.stringify(db,null,2),'application/json')">Baixar uma cópia dos meus dados</button>
-<label>Trazer uma cópia de volta<input type="file" accept=".json" onchange="importar(this.files[0])"></label>
+<button onclick="importarEmail()">Colar uma conta recebida por e-mail</button><label>Importar contas encontradas no e-mail (arquivo)<input type="file" accept=".json" onchange="importarContas(this.files[0])"></label><label>Trazer uma cópia de volta<input type="file" accept=".json" onchange="importar(this.files[0])"></label>
 <button onclick="removerDemo()">Apagar os dados de exemplo</button><button class="d" onclick="if(ask('Apagar TODOS os dados? Baixe um backup antes.')&&ask('Tem certeza? Isso não pode ser desfeito.')){db={v:VER,contas:[{id:uid(),nome:'Minha conta',ini:0}],cartoes:[],lanc:[],transf:[],pagFat:[],orc:{},meta:{eco:0,limite:0,reserva:0}};save()}">Apagar tudo</button></div>`;
 function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d.v!=='number'||!Array.isArray(d.lanc)||!Array.isArray(d.contas)||!Array.isArray(d.cartoes))throw Error('arquivo não é um backup do Meu Financeiro');
 if(d.lanc.some(l=>!l.id||!(l.valor>0)||!l.data))throw Error('há lançamentos inválidos');
