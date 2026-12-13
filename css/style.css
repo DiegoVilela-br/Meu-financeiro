@@ -652,3 +652,424 @@ canvas {
         flex: 1 1 100%
     }
 }
+
+/* ===== Identidade visual: caderno financeiro moderno =====
+   Papel quente, verde profundo e detalhes em âmbar/terracota.
+   A ideia é parecer um produto financeiro brasileiro bem cuidado,
+   não um painel genérico cheio de gradientes e vidro fosco. */
+:root {
+    --bg: #F4F1EA;
+    --paper: #F4F1EA;
+    --side: #173F35;
+    --deep: #173F35;
+    --card: #FFFCF5;
+    --blue: #277A78;
+    --green: #1E7A4F;
+    --red: #BE4B36;
+    --yellow: #B97A16;
+    --amber: #E3A82B;
+    --tx: #1E2A26;
+    --tx2: #5F6F66;
+    --line: #DED6C6
+}
+
+body {
+    background-color: var(--paper);
+    background-image: radial-gradient(#DCD3BF 0.65px, transparent 0.65px);
+    background-size: 22px 22px;
+    color: var(--tx);
+    font-family: "Avenir Next", Avenir, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+}
+
+::selection {
+    background: #F2D492;
+    color: var(--deep)
+}
+
+h1,
+h2,
+h3,
+.kpi b,
+.hero-value {
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: -.025em
+}
+
+h2 {
+    font-size: 27px;
+    font-weight: 700
+}
+
+h3 {
+    font-size: 18px
+}
+
+#nav {
+    background: var(--deep);
+    color: #EDF4EE;
+    padding: 24px 14px
+}
+
+#nav h1 {
+    font-size: 22px;
+    line-height: 1.15;
+    padding: 2px 10px 24px
+}
+
+#nav h1 svg {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border-radius: 9px;
+    background: var(--amber);
+    color: var(--deep);
+    transform: rotate(-3deg)
+}
+
+#nav a {
+    color: #BFD2C4;
+    border-radius: 12px;
+    font-weight: 550
+}
+
+#nav a:hover {
+    background: #FFFFFF14;
+    color: #fff
+}
+
+#nav a.on {
+    background: #FFF6DF;
+    color: var(--deep);
+    box-shadow: none;
+    font-weight: 700
+}
+
+main {
+    max-width: 1120px;
+    padding: 34px 34px 44px
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 1px 0 #FFFFFF inset, 0 12px 28px #5A4A2A0A
+}
+
+.kpi small {
+    color: var(--tx2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase
+}
+
+.kpi b {
+    font-variant-numeric: tabular-nums
+}
+
+.g { color: var(--green) }
+.r { color: var(--red) }
+.y { color: var(--yellow) }
+.b { color: var(--blue) }
+
+button,
+select,
+input,
+textarea {
+    background: #FFFDF8;
+    border-color: #D5CBB6;
+    color: var(--tx)
+}
+
+button {
+    border-radius: 999px;
+    font-weight: 650;
+    transition: background .15s, border-color .15s, transform .1s
+}
+
+button:active {
+    transform: scale(.98)
+}
+
+button.p {
+    background: var(--deep);
+    border-color: var(--deep);
+    color: #fff
+}
+
+button.income {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff
+}
+
+button.expense {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff
+}
+
+button.s {
+    background: #F0E9D8;
+    border-color: transparent;
+    color: #40534A
+}
+
+button.d {
+    background: transparent;
+    color: var(--red)
+}
+
+button:hover {
+    filter: none;
+    border-color: #B9AB8E
+}
+
+button.p:hover,
+button.income:hover,
+button.expense:hover {
+    filter: brightness(1.08)
+}
+
+:focus-visible {
+    outline: 3px solid #E3A82B66;
+    outline-offset: 2px
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 4px #1E7A4F1A;
+    outline: none
+}
+
+th {
+    color: var(--tx2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase
+}
+
+th,
+td {
+    border-bottom-color: #E9E1D1
+}
+
+tbody tr:hover td {
+    background: #FAF5E9
+}
+
+.tag {
+    background: #EFE8D8;
+    color: #5B665E;
+    font-weight: 650
+}
+
+.tag.g { background: #DDEEDF; color: #17613E }
+.tag.r { background: #F7DDD6; color: #9E3828 }
+.tag.y { background: #F7E8C3; color: #7A5510 }
+
+.cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px
+}
+
+.cat i {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%
+}
+
+.prog {
+    background: #E9E1D1
+}
+
+.prog i {
+    background: var(--green)
+}
+
+#demo .ban {
+    background: #FFF0C9;
+    border-color: #E3C878;
+    color: #6E5212
+}
+
+dialog {
+    background: var(--card);
+    color: var(--tx);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 70px #2B21134D
+}
+
+dialog::backdrop {
+    background: #173F35B8
+}
+
+label {
+    color: #40534A;
+    font-weight: 600
+}
+
+/* Saldo em destaque: a primeira coisa que a pessoa procura ao abrir. */
+.hero {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+    padding: 28px;
+    border-radius: 24px;
+    background: var(--deep);
+    color: #FFF9EA;
+    box-shadow: 0 18px 38px #173F352E
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    right: -105px;
+    top: -145px;
+    border: 1px solid #FFFFFF2B;
+    border-radius: 50%;
+    box-shadow: 0 0 0 42px #FFFFFF08, 0 0 0 88px #FFFFFF05
+}
+
+.hero > * {
+    position: relative;
+    z-index: 1
+}
+
+.hero-label {
+    color: #EBCB7D;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .11em;
+    text-transform: uppercase
+}
+
+.hero-value {
+    display: block;
+    margin: 7px 0 8px;
+    font-size: clamp(40px, 6vw, 58px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums
+}
+
+.hero p {
+    max-width: 560px;
+    color: #D7E5DA
+}
+
+.hero p b {
+    color: #fff
+}
+
+.quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px
+}
+
+.quick-actions button {
+    min-height: 50px;
+    padding-inline: 20px
+}
+
+.quick-actions .expense {
+    background: #FFF6DF;
+    border-color: #FFF6DF;
+    color: #8F3525
+}
+
+.quick-actions .income {
+    background: transparent;
+    border-color: #FFFFFF66;
+    color: #fff
+}
+
+.section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 8px
+}
+
+.section-head h3 {
+    margin: 0
+}
+
+.section-head a {
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap
+}
+
+.card-sub {
+    margin: -4px 0 12px;
+    color: var(--tx2);
+    font-size: 13px
+}
+
+@media(max-width:800px) {
+    main {
+        padding-top: calc(20px + env(safe-area-inset-top))
+    }
+
+    h2 {
+        font-size: 24px
+    }
+
+    #nav {
+        background: #FFFCF5F2;
+        color: var(--tx);
+        border-top-color: var(--line);
+        box-shadow: 0 -10px 28px #5A4A2A18;
+        backdrop-filter: blur(14px)
+    }
+
+    #nav a {
+        color: #718078;
+        border-radius: 12px
+    }
+
+    #nav a:hover {
+        background: transparent;
+        color: var(--deep)
+    }
+
+    #nav a.on {
+        background: #E2EFE3;
+        color: var(--deep);
+        box-shadow: inset 0 3px var(--amber)
+    }
+
+    .hero {
+        padding: 23px 20px;
+        border-radius: 22px
+    }
+
+    .hero-value {
+        font-size: clamp(38px, 12vw, 50px)
+    }
+
+    .quick-actions button {
+        flex: 1 1 140px
+    }
+
+    dialog {
+        border-radius: 22px 22px 0 0
+    }
+
+    dialog .row {
+        background: var(--card)
+    }
+}

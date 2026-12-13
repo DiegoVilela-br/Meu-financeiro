@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#111827"/><rect x="96" y="256" width="72" height="160" rx="12" fill="#3B82F6"/><rect x="220" y="176" width="72" height="240" rx="12" fill="#22C55E"/><rect x="344" y="96" width="72" height="320" rx="12" fill="#F59E0B"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#173F35"/>
+  <circle cx="256" cy="256" r="158" fill="#E3A82B"/>
+  <circle cx="256" cy="256" r="132" fill="#FFF6DF"/>
+  <circle cx="256" cy="256" r="132" fill="none" stroke="#173F35" stroke-width="6" stroke-dasharray="3 14" stroke-linecap="round" opacity=".45"/>
+  <text x="256" y="292" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="104" font-weight="700" fill="#173F35">R$</text>
+</svg>

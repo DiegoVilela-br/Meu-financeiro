@@ -1,10 +1,17 @@
 {
     "name": "Meu Financeiro",
     "short_name": "Financeiro",
+    "description": "Receitas, despesas, cartões e metas em um só lugar, direto do celular.",
+    "lang": "pt-BR",
     "start_url": "./index.html",
+    "scope": "./",
     "display": "standalone",
-    "background_color": "#111827",
-    "theme_color": "#111827",
+    "background_color": "#F4F1EA",
+    "theme_color": "#173F35",
+    "categories": [
+        "finance",
+        "productivity"
+    ],
     "icons": [
         {
             "src": "assets/icons/icon.svg",
